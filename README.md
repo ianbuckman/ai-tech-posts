@@ -4,9 +4,10 @@
 
 ## 已翻译文章
 
-| 日期 | 文章 | 来源 |
-|------|------|------|
-| 2026-03-22 | [构建高效的智能体](posts/2026-03-22-building-effective-agents/index.md) | [Anthropic](https://www.anthropic.com/engineering/building-effective-agents) |
+| 日期 | 文章 | 来源 | 发布位置 |
+|------|------|------|----------|
+| 2026-04-11 | 长时间运行智能体的高效框架 | [Anthropic](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents) | [飞书文档](https://www.feishu.cn/docx/PPXpd36bRoR0DexLhmecBnUYnCb) |
+| 2026-03-22 | [构建高效的智能体](posts/2026-03-22-building-effective-agents/index.md) | [Anthropic](https://www.anthropic.com/engineering/building-effective-agents) | 本地 |
 
 ## 使用方式
 
@@ -14,6 +15,7 @@
 
 ```
 /translate <博客URL>           # 翻译并发布到 Notion（默认）
+/translate <博客URL> --lark    # 翻译并发布到飞书文档
 /translate <博客URL> --local   # 翻译并保存到本地 posts/ 目录
 ```
 
