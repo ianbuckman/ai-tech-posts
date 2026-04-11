@@ -1,8 +1,8 @@
 ---
 name: translate
-description: 将英文 AI 技术博客翻译为中文，默认发布到 Notion，也可写到本地。使用方法：/translate <博客URL> [--local]
+description: 将英文 AI 技术博客翻译为中文，默认发布到 Notion，也可写到本地或飞书文档。使用方法：/translate <博客URL> [--local|--lark]
 allowed-tools: WebFetch, Bash, Read, Write, Edit, Glob, Grep, mcp__claude_ai_Notion__notion-create-pages, mcp__claude_ai_Notion__notion-update-page, mcp__claude_ai_Notion__notion-search, ReadMcpResourceTool
-argument-hint: "<博客文章URL> [--local 写到本地而非 Notion]"
+argument-hint: "<博客文章URL> [--local 写到本地 | --lark 写到飞书文档 | 默认写到 Notion]"
 ---
 
 # 博客翻译 Skill
@@ -11,7 +11,8 @@ argument-hint: "<博客文章URL> [--local 写到本地而非 Notion]"
 
 ## 输出模式
 
-- **默认模式（Notion）**：翻译后发布为 Notion 页面，图片使用原始 CDN 链接嵌入
+- **Notion 模式（默认）**：翻译后发布为 Notion 页面，图片使用原始 CDN 链接嵌入
+- **飞书模式（--lark）**：当用户在参数中包含 `--lark`（或说"写到飞书"/"发到飞书"等类似表述）时，翻译后通过 `lark-cli` 创建飞书文档，图片通过飞书 `<image>` 标签内联嵌入到正文对应位置
 - **本地模式（--local）**：当用户在参数中包含 `--local`（或说"写到本地"/"保存到本地"等类似表述）时，输出到 `posts/{slug}/` 目录，图片下载到本地
 
 ## 执行流程
@@ -25,6 +26,7 @@ argument-hint: "<博客文章URL> [--local 写到本地而非 Notion]"
 1. 验证参数是一个有效的 URL（以 `http://` 或 `https://` 开头）
 2. 判断输出模式：
    - 如果参数包含 `--local`，或用户明确说"写到本地"/"保存到本地"等，则为**本地模式**
+   - 如果参数包含 `--lark`，或用户明确说"写到飞书"/"发到飞书"等，则为**飞书模式**
    - 否则为**Notion 模式**（默认）
 3. 从 URL 提取 slug：
    - 取 URL 路径最后一段作为基础 slug
@@ -55,7 +57,14 @@ argument-hint: "<博客文章URL> [--local 写到本地而非 Notion]"
 3. 为每张图片生成安全文件名（序号前缀 + 语义名称 + 扩展名，如 `01-augmented-llm.png`）
 
 **Notion 模式：**
-- 保留原始 CDN URL，直接在 Notion markdown 中使用 `![alt](CDN_URL)` 格式
+- 保留原始 CDN URL，直接在 markdown 中使用 `![alt](CDN_URL)` 格式
+- 无需下载图片到本地
+
+**飞书模式（--lark）：**
+- 将 `![alt](CDN_URL)` 转换为飞书 `<image>` 标签格式，保留在正文对应位置：
+  ```html
+  <image url="CDN_URL" align="center" caption="翻译后的 alt 文本"/>
+  ```
 - 无需下载图片到本地
 
 **本地模式（--local）：**
@@ -116,6 +125,28 @@ Read .claude/skills/translate/references/translation-guide.md
    - 先创建带标题和简短内容的页面
    - 再用 `mcp__claude_ai_Notion__notion-update-page` 的 `replace_content` 命令写入完整内容
 
+#### 飞书模式（--lark）
+
+1. **准备 Markdown 内容**：
+   - 图片使用飞书 `<image>` 标签格式（在 Phase 2 中已从 `![alt](url)` 转换），内联在正文对应位置
+   - 在文章开头添加元数据信息（原文链接、作者、日期），使用引用块格式
+   - 不要在 markdown 中包含页面标题（飞书文档会自动显示 title）
+
+2. **将 Markdown 写入临时文件**：
+   - 使用 Write 工具将翻译后的 markdown 内容写入项目目录下的临时文件 `lark-translate-temp.md`
+
+3. **创建飞书文档**：
+   - 使用 Bash 执行：`lark-cli docs +create --title "中文标题 | English Title" --markdown @lark-translate-temp.md`
+   - 如果用户指定了 `--folder-token` 或 `--wiki-space`，附加对应参数
+   - 记录返回的文档 URL 和 token
+
+4. **清理临时文件**：
+   - 删除项目目录下的 `lark-translate-temp.md`
+
+5. **失败处理**：
+   - 如果 `lark-cli` 命令失败，检查错误信息（认证过期、权限不足等）
+   - 提示用户运行 `lark-cli auth login` 重新认证，或回退到本地模式
+
 #### 本地模式（--local）
 
 1. **替换图片路径**：将翻译后 markdown 中的图片 URL 替换为本地相对路径
@@ -162,6 +193,7 @@ Read .claude/skills/translate/references/translation-guide.md
 1. **标题**：显示翻译后的中文标题
 2. **输出位置**：
    - Notion 模式：显示 Notion 页面链接
+   - 飞书模式：显示飞书文档链接
    - 本地模式：显示 `posts/{slug}/` 目录结构和图片下载情况
 3. **内容预览**：显示翻译后文章的前 2-3 段
 4. **询问**：是否需要调整翻译内容或术语
@@ -179,3 +211,5 @@ Read .claude/skills/translate/references/translation-guide.md
 | 内容过短/截断 | 警告用户，继续处理已有内容 |
 | 目录已存在（本地模式） | 询问是否覆盖 |
 | Notion 创建失败 | 尝试分步写入（先创建再 replace_content）；如仍失败，回退到本地模式 |
+| 飞书 lark-cli 认证失败 | 提示用户运行 `lark-cli auth login` 重新认证 |
+| 飞书文档创建失败 | 检查错误信息，提示用户排查；如仍失败，回退到本地模式 |

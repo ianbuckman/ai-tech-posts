@@ -13,11 +13,14 @@
 ## 使用方式
 
 ```
-/translate <博客URL>
+/translate <博客URL>              # 默认发布到 Notion
+/translate <博客URL> --lark       # 发布到飞书文档
+/translate <博客URL> --local      # 写到本地 posts/ 目录
 ```
 
 ## 规则
 
 - 翻译规范见 `.claude/skills/translate/references/translation-guide.md`
-- 图片必须下载到本地 `images/` 目录，不依赖外部链接
-- 每篇文章输出为独立目录，包含 index.md + images/ + metadata.json
+- 本地模式：图片下载到 `images/` 目录，每篇文章输出为独立目录（index.md + images/ + metadata.json）
+- Notion/飞书模式：图片使用原始 CDN 链接嵌入
+- 飞书模式依赖 `lark-cli`，需先通过 `lark-cli auth login` 完成认证
